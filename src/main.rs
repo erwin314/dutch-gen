@@ -154,8 +154,10 @@ fn main() {
 
     let freqs_raw = decompress(COMPRESSED_FREQS);
     let freqs: Vec<u32> = freqs_raw
-        .chunks_exact(4)
-        .map(|chunk| u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|&chunk| u32::from_le_bytes(chunk))
         .collect();
 
     if words.is_empty() {
@@ -227,9 +229,78 @@ fn main() {
     if let Err(e) = res {
         if e.kind() == std::io::ErrorKind::BrokenPipe {
             std::process::exit(0);
-        } else {
-            eprintln!("Error: {e}");
-            std::process::exit(1);
+        }
+        eprintln!("Error: {e}");
+        std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{COMPRESSED_FREQS, COMPRESSED_WORDS};
+    use dutch_gen::{decompress, sample_word};
+    use rand::SeedableRng;
+    use rand_chacha::ChaCha8Rng;
+    use std::collections::HashSet;
+
+    #[test]
+    fn test_embedded_assets_integrity() {
+        let words_raw = decompress(COMPRESSED_WORDS);
+        let words_str = String::from_utf8(words_raw).expect("words.txt.gz must be valid UTF-8");
+        let words: Vec<&str> = words_str.lines().collect();
+
+        let freqs_raw = decompress(COMPRESSED_FREQS);
+        let (freq_chunks, remainder) = freqs_raw.as_chunks::<4>();
+        assert!(
+            remainder.is_empty(),
+            "freqs.bin.gz byte length must be a multiple of 4"
+        );
+        let freqs: Vec<u32> = freq_chunks
+            .iter()
+            .map(|&chunk| u32::from_le_bytes(chunk))
+            .collect();
+
+        assert!(!words.is_empty(), "Embedded word list must not be empty");
+        assert_eq!(
+            words.len(),
+            freqs.len(),
+            "Words and frequencies count mismatch"
+        );
+
+        let mut seen = HashSet::with_capacity(words.len());
+        for &word in &words {
+            assert!(!word.is_empty(), "Word must not be empty");
+            assert_eq!(word, word.to_lowercase(), "Word must be lowercase: {word}");
+            assert!(
+                !word.chars().any(char::is_whitespace),
+                "Word must not contain whitespace: {word}"
+            );
+            assert!(seen.insert(word), "Duplicate word found: {word}");
+        }
+
+        assert!(
+            freqs.iter().all(|&f| f > 0),
+            "All frequencies must be positive"
+        );
+        assert!(
+            freqs.windows(2).all(|pair| pair[0] >= pair[1]),
+            "Frequencies must be sorted descending"
+        );
+
+        let mut cdf = Vec::with_capacity(freqs.len());
+        let mut sum: u64 = 0;
+        for &freq in &freqs {
+            sum += u64::from(freq);
+            cdf.push(sum);
+        }
+
+        let mut rng_a = ChaCha8Rng::seed_from_u64(42);
+        let mut rng_b = ChaCha8Rng::seed_from_u64(42);
+        for _ in 0..50 {
+            let w_a = sample_word(&mut rng_a, &words, &cdf, sum);
+            let w_b = sample_word(&mut rng_b, &words, &cdf, sum);
+            assert_ne!(w_a, "");
+            assert_eq!(w_a, w_b);
         }
     }
 }

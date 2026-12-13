@@ -3,9 +3,9 @@
 A lightweight, self-contained CLI application to generate pseudo-Dutch text that is statistically representative of real Dutch word frequencies, but does not make grammatical sense. Perfect for generating search engine indexing test datasets.
 
 ## Performance
-- **Binary Size**: ~2.4 MB (fully self-contained, no external database files needed at runtime).
-- **Generation Speed**: ~100 MB/s throughput (1 million words in ~0.07s).
-- **Startup Latency**: ~25ms (includes process startup and decompressing the embedded database assets).
+- **Binary Size**: ~748 KB (fully self-contained, no external database files needed at runtime).
+- **Generation Speed**: ~117 MB/s throughput (1 million words in ~0.05s).
+- **Startup Latency**: ~6ms (includes process startup and decompressing the embedded database assets).
 
 
 ## Usage
@@ -40,20 +40,26 @@ Options:
 ./dutch-gen -b 1000 -o output.txt
 ```
 
+## Regenerating the Word List
+
+The embedded frequency assets (`src/words.txt.gz` and `src/freqs.bin.gz`) can be rebuilt with:
+
+```bash
+python3 preprocess.py
+```
+
+`preprocess.py` requires Python 3.10+ with zero external dependencies and caches the downloaded corpus archive in `.cache/europarl-freq/`. Run `python3 preprocess.py --help` to inspect options (`--min-freq`, `--min-len`, `--top-n`, `--blocklist`, `--export-table`, etc.).
+
 ## Data Citation & License
 
-This project embeds the **SUBTLEX-NL** frequency database. Consequently, this project is licensed under the **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)** license.
+This project is licensed under the **MIT License** — see [LICENSE](LICENSE) for full details.
 
-### Attribution
-If you distribute this tool or its generated datasets, you must credit the original creators of the SUBTLEX-NL corpus:
+### Word Frequency Data & Attribution
 
-> **Keuleers, E., Brysbaert, M., & New, B. (2010).** *SUBTLEX-NL: A new frequency measure for Dutch words based on film subtitles.* Behavior Research Methods, 42, 643-650.
->
-> **Van Heuven, W.J.B., Mandera, P., Keuleers, E., & Brysbaert, M. (2014).** *Subtlex-UK: A new and improved word frequency database for British English.* Quarterly Journal of Experimental Psychology, 67, 1176-1190. (for information about Zipf values)
->
-> **Brysbaert, M., Mandera, P., & Keuleers, E. (2018).** *The word frequency effect in word processing: An updated review.* Current Directions in Psychological Science, 27, 45-50. (more information about the Zipf measure)
->
-> Project website: [https://osf.io/3d8cx](https://osf.io/3d8cx)
+The embedded Dutch word frequency database (71,329 words) is built directly from the **Europarl v7** Dutch–English parallel corpus (`nl-en.tgz`), extracted from the proceedings of the **European Parliament** (1996–2011).
 
-
-
+- **Europarl Corpus (Philipp Koehn / European Parliament proceedings)**
+  - Source: [https://www.statmt.org/europarl/](https://www.statmt.org/europarl/)
+  - Credit: Extracted from the proceedings of the **European Parliament** (no known copyright restrictions).
+  - Citation:
+    > **Koehn, P. (2005).** *Europarl: A Parallel Corpus for Statistical Machine Translation.* Proceedings of Machine Translation Summit X: Papers, 79–86. Phuket, Thailand. ([ACL Anthology](https://aclanthology.org/2005.mtsummit-papers.11/))

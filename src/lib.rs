@@ -557,7 +557,7 @@ mod tests {
         generate_by_words(10, &mut rng, &words, &cdf, sum, &mut output).unwrap();
 
         let generated_str = String::from_utf8(output).unwrap();
-        assert!(!generated_str.is_empty());
+        assert_ne!(generated_str, "");
         let word_count = generated_str.split_whitespace().count();
         assert_eq!(word_count, 10);
     }
